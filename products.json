@@ -1,0 +1,9 @@
+[
+ {"id":"bag","name":"Sac de voyage et de sport imperméable","price":170,"status":"in"},
+ {"id":"blocks","name":"Blocs de construction (démo)","price":149,"oldPrice":199,"status":"in"},
+ {"id":"mug","name":"Set de tasses en céramique (démo)","price":149,"status":"in"},
+ {"id":"helmet","name":"Casque de moto (démo)","price":690,"oldPrice":890,"status":"in"},
+ {"id":"hbag","name":"Sac à main en cuir (démo)","price":399,"status":"in"},
+ {"id":"dumb","name":"Set d'haltères (démo)","price":249,"oldPrice":349,"status":"low"},
+ {"id":"gloves","name":"Gants de moto (démo)","price":199,"oldPrice":249,"status":"in"}
+]

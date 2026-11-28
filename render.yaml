@@ -1,0 +1,20 @@
+# Déploiement Render (render.com) : "New > Blueprint" puis choisissez ce dépôt.
+# Un disque persistant est indispensable (commandes et clients) : il nécessite un plan payant. Vérifiez les tarifs.
+services:
+  - type: web
+    name: blood-store
+    runtime: node
+    plan: starter
+    startCommand: node server.js
+    disk: { name: data, mountPath: /var/data, sizeGB: 1 }
+    envVars:
+      - { key: DATA_DIR, value: /var/data }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: OWNER_EMAIL, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: CALLMEBOT_PHONE, sync: false }
+      - { key: CALLMEBOT_APIKEY, sync: false }
+      - { key: TWILIO_SID, sync: false }
+      - { key: TWILIO_TOKEN, sync: false }
+      - { key: TWILIO_VERIFY_SID, sync: false }

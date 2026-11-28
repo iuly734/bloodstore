@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BLOOD STORE — Commandes</title>
+<style>
+:root{--red:#8e1b1b;--line:#e4dedc;--mut:#6b625f}*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f3f2;color:#17100f}
+button,input,select{font:inherit}.w{max-width:960px;margin:0 auto;padding:16px}
+header{background:#17100f;color:#fff}header .w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:19px;margin:0}.b{border:0;background:var(--red);color:#fff;padding:10px 16px;border-radius:9px;font-weight:700;cursor:pointer}.b.g{background:#fff;color:#17100f;border:1px solid var(--line)}
+header .b.g{background:transparent;color:#fff;border-color:#555}
+.tb{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.tb input,.tb select{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}.tb input{flex:1;min-width:180px}
+.o{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.o.new{border-color:var(--red);box-shadow:0 0 0 2px rgba(142,27,27,.15)}
+.r{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}.r b{font-size:17px}.m{color:var(--mut);font-size:13px}
+.o ul{margin:10px 0;padding-inline-start:18px}.o a{color:var(--red);font-weight:700}.o select{padding:8px;border-radius:8px;border:1px solid var(--line)}
+#login{max-width:340px;margin:12vh auto;background:#fff;padding:26px;border-radius:14px;border:1px solid var(--line)}#login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;margin:10px 0}
+.e{color:#b00;min-height:20px}#res{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}#res:empty{display:none}
+</style></head><body>
+<div id="login"><h1>BLOOD STORE — Admin</h1><form id="lf"><input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" required><div class="e" id="le"></div><button class="b" style="width:100%">Se connecter</button></form></div>
+<div id="app" hidden>
+<header><div class="w"><h1>Commandes <span id="cn" class="m" style="color:#ccc"></span></h1><div><button class="b g" id="rf">Actualiser</button> <button class="b g" id="lo">Déconnexion</button></div></div></header>
+<div class="w"><div class="tb"><input id="q" placeholder="Rechercher (nom, téléphone, n° de commande)"><select id="fs"><option value="">Tous les statuts</option></select><button class="b g" id="csv">Exporter CSV</button><button class="b g" id="tn">Tester les notifications</button><input id="tp" placeholder="+212 6…" style="max-width:150px"><button class="b g" id="ts">Tester le SMS</button><button class="b g" id="st">État des services</button></div><div id="res"></div><div id="list"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),ST={new:'Nouvelle',confirmed:'Confirmée',shipped:'Expédiée',delivered:'Livrée',cancelled:'Annulée'};let ORD=[],seen=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dh=n=>(Number.isInteger(n)?n:n.toFixed(2))+' DH';
+$('#fs').insertAdjacentHTML('beforeend',Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join(''));
+function show(on){$('#login').hidden=on;$('#app').hidden=!on}
+async function api(u,o){const r=await fetch(u,{credentials:'same-origin',...o});if(r.status===401){show(false);throw new Error('401')}return r}
+async function load(){try{ORD=await(await api('/api/admin/orders')).json();show(true);draw();const n=ORD.filter(o=>o.status==='new').length;document.title=(n?'('+n+') ':'')+'BLOOD STORE — Commandes';if(seen!==null&&ORD.length>seen)try{new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play()}catch{};seen=ORD.length}catch(e){}}
+function draw(){const q=$('#q').value.toLowerCase(),f=$('#fs').value;
+const L=ORD.filter(o=>(!f||o.status===f)&&(o.id+o.customer.first+o.customer.last+o.customer.phone).toLowerCase().includes(q));
+$('#cn').textContent='('+ORD.length+' au total, '+ORD.filter(o=>o.status==='new').length+' nouvelles)';
+$('#list').innerHTML=L.map(o=>`<div class="o ${o.status==='new'?'new':''}"><div class="r"><b>${esc(o.id)} — ${dh(o.total)}</b><select data-id="${esc(o.id)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===o.status?' selected':''}>${v}</option>`).join('')}</select></div>
+<div class="m">${new Date(o.createdAt).toLocaleString('fr-FR')} · Paiement à la livraison${o.customerPhone?' · compte client':''}</div>
+<p><b>${esc(o.customer.first)} ${esc(o.customer.last)}</b><br><a href="tel:${esc(o.customer.phone.replace(/[^+\d]/g,''))}">${esc(o.customer.phone)}</a><br>${esc(o.customer.address)}</p>
+<ul>${o.items.map(i=>`<li>${i.qty} × ${esc(i.name)} — ${dh(i.price*i.qty)}</li>`).join('')}</ul>
+<div class="m">Notifications : ${Object.entries(o.notify||{}).map(([k,v])=>esc(k)+' = '+esc(v)).join(' · ')||'en cours…'}</div></div>`).join('')||'<p class="m">Aucune commande.</p>'}
+$('#lf').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(r.ok){$('#pw').value='';load()}else $('#le').textContent=r.status===429?'Trop d\'essais, réessayez plus tard.':r.status===503?'Admin désactivé : définissez ADMIN_PASSWORD.':'Mot de passe incorrect.'};
+$('#list').onchange=async e=>{if(!e.target.dataset.id)return;await api('/api/admin/orders/'+e.target.dataset.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:e.target.value})});load()};
+$('#q').oninput=$('#fs').onchange=draw;$('#rf').onclick=load;
+$('#lo').onclick=async()=>{await fetch('/api/admin/logout',{method:'POST'});show(false)};
+$('#tn').onclick=async()=>{$('#res').textContent='Envoi du test…';const r=await(await api('/api/admin/test-notify',{method:'POST'})).json();$('#res').textContent=Object.entries(r).map(([k,v])=>k+' : '+v).join('\n')};
+$('#csv').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',rows=[['Commande','Date','Statut','Prénom','Nom','Téléphone','Adresse','Articles','Total DH']].concat(ORD.map(o=>[o.id,o.createdAt,ST[o.status],o.customer.first,o.customer.last,o.customer.phone,o.customer.address,o.items.map(i=>i.qty+'x '+i.name).join(' | '),o.total]));
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='commandes.csv';a.click()};
+$('#st').onclick=async()=>{const r=await(await api('/api/admin/status')).json();$('#res').textContent='SMS : '+r.sms+(r.derniereErreurSms?'\nDernière erreur SMS : '+r.derniereErreurSms:'')+'\nE-mail : '+r.email+'\nWhatsApp : '+r.whatsapp+'\nCommandes : '+r.commandes+' · Clients : '+r.clients};
+$('#ts').onclick=async()=>{$('#res').textContent='Envoi…';const x=await api('/api/admin/test-sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:$('#tp').value})});const r=await x.json();$('#res').textContent=x.ok?'SMS envoyé vers '+r.vers+' (mode '+r.mode+')':'Échec : '+(r.error||x.status)};
+load();setInterval(()=>{if(!$('#app').hidden)load()},30000);
+</script></body></html>
